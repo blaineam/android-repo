@@ -1,0 +1,13 @@
+# Keys and generated output never live in this repo (signing material is CI secrets only).
+*.jks
+*.keystore
+*.p12
+*.pfx
+config.yml
+keystore*
+repo/
+archive/
+site/
+tmp/
+.venv/
+*.apk

@@ -1,0 +1,64 @@
+name: publish
+# Adds one signed APK to the F-Droid-style repo and refreshes the rolling release.
+# Triggered by hand or by an app's own release workflow (workflow_dispatch via gh/API).
+on:
+  workflow_dispatch:
+    inputs:
+      package:  { description: "Package id (must have registered-keys/<package>.txt)", required: true }
+      apk_url:  { description: "HTTPS URL of the signed release APK", required: true }
+      sha256:   { description: "Expected SHA-256 of the APK file (hex)", required: true }
+concurrency: { group: publish, cancel-in-progress: false }
+permissions: { contents: write }
+env:
+  TAG: rolling
+  REPO_BASE: https://github.com/${{ github.repository }}/releases/download/rolling
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install fdroidserver qrcode
+      - name: Fetch existing repo assets
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir -p repo
+          gh release view "$TAG" >/dev/null 2>&1 && gh release download "$TAG" --dir repo --pattern '*' || echo "first publish"
+      - name: Fetch and verify new APK
+        run: |
+          curl -fsSL --proto '=https' -o new.apk "${{ inputs.apk_url }}"
+          echo "${{ inputs.sha256 }}  new.apk" | sha256sum -c -
+          scripts/check_signer.sh new.apk "${{ inputs.package }}"
+          mv new.apk "repo/${{ inputs.package }}_$(date +%s).apk"
+      - name: Index and sign
+        env:
+          KS_B64: ${{ secrets.REPO_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.REPO_KEYSTORE_PASS }}
+        run: |
+          echo "$KS_B64" | base64 -d > keystore.p12
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          cat > config.yml <<CFG
+          repo_url: $REPO_BASE
+          repo_name: "Blaine's apps"
+          repo_description: "Direct (non-Play) builds."
+          repo_keyalias: sideloadrepo
+          keystore: keystore.p12
+          keystorepass: "$KS_PASS"
+          keypass: "$KS_PASS"
+          keydname: "CN=android-repo"
+          sdk_path: $ANDROID_HOME
+          apksigner: $BT/apksigner
+          aapt2: $BT/aapt2
+          CFG
+          fdroid update --create-metadata
+          rm -f keystore.p12 config.yml
+      - name: Publish rolling release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Repository" --notes "Rolling F-Droid-style repo. Do not download files by hand; use the install pages."
+          gh release upload "$TAG" repo/*.apk repo/entry.* repo/index-*.json repo/index-v1.jar repo/index.jar --clobber
+      - name: Pages artifact (review before hosting)
+        run: python scripts/make_pages.py . "${PAGES_BASE:-https://example.invalid}" site
+      - uses: actions/upload-artifact@v4
+        with: { name: install-pages, path: site }
