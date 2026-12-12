@@ -60,5 +60,5 @@ jobs:
           gh release upload "$TAG" repo/*.apk repo/entry.* repo/index-*.json repo/index-v1.jar repo/index.jar --clobber
       - name: Pages artifact (review before hosting)
         run: python scripts/make_pages.py . "${PAGES_BASE:-https://example.invalid}" site
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: install-pages, path: site }
