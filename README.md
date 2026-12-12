@@ -12,3 +12,5 @@ Play, registered with Google's Android developer verification.
   keys stay in each app's own CI. No keys are ever committed.
 
 Installing always asks Android once to allow installs from the source (browser, Obtainium or an F-Droid client).
+
+Paid features in direct builds are bought on the web (shared licensing service); nothing here uses Play Billing, and Play builds carry no paid-unlock path.
