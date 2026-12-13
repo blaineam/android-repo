@@ -1,7 +1,7 @@
 # android-repo
 
 A self-hosted, F-Droid-style repository for apps distributed outside Google Play. One signed index, one
-rolling GitHub Release, install pages with QR codes. Apps sold or unlocked here are the same packages as on
+GitHub Release tagged `repo`, install pages with QR codes. Apps sold or unlocked here are the same packages as on
 Play, registered with Google's Android developer verification.
 
 - `registered-keys/<package>.txt`: public signing-key fingerprints per package. CI refuses any APK signed by

@@ -10,8 +10,8 @@ on:
 concurrency: { group: publish, cancel-in-progress: false }
 permissions: { contents: write }
 env:
-  TAG: rolling
-  REPO_BASE: https://github.com/${{ github.repository }}/releases/download/rolling
+  TAG: repo
+  REPO_BASE: https://github.com/${{ github.repository }}/releases/download/repo
 jobs:
   publish:
     runs-on: ubuntu-latest
