@@ -1,0 +1,11 @@
+Categories:
+  - android-repo
+License: AGPL-3.0-or-later
+WebSite: https://wemiller.com/apps/enter-space/light/
+SourceCode: https://github.com/blaineam/Enter-Space
+Name: Enter Space
+Summary: Your cloud storage as ordinary drives
+Description: |-
+    Enter Space shows your cloud storage in the Files app and in other apps.
+
+    One storage account is free. More accounts, schedules, versioned backups and the photo, music and video libraries are optional paid features.
