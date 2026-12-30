@@ -1,12 +1,14 @@
 name: publish
 # Adds one signed APK to the F-Droid-style repo and refreshes the rolling release.
 # Triggered by hand or by an app's own release workflow (workflow_dispatch via gh/API).
+# This repository is public, so it takes only what is for everyone: an APK from a plain release tag (v1.2.3).
+# An rc or beta (v1.2.3-rc.1) is refused, by the rule every app shares (blaineam/ark, release/).
 # With no apk_url it adds nothing and only re-indexes, so a change in metadata/ shows up.
 on:
   workflow_dispatch:
     inputs:
       package:  { description: "Package id (must have registered-keys/<package>.txt)", required: false }
-      apk_url:  { description: "HTTPS URL of the signed release APK (empty: only re-index)", required: false }
+      apk_url:  { description: "GitHub release address of the signed APK, from a plain vX.Y.Z tag (empty: only re-index)", required: false }
       sha256:   { description: "Expected SHA-256 of the APK file (hex)", required: false }
 concurrency: { group: publish, cancel-in-progress: false }
 permissions: { contents: write }
@@ -17,6 +19,23 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
+      - name: The release tag that APK comes from
+        id: from
+        if: inputs.apk_url != ''
+        env: { URL: "${{ inputs.apk_url }}" }
+        run: |
+          re='^https://github\.com/blaineam/[A-Za-z0-9._-]+/releases/download/([A-Za-z0-9._-]+)/[^/?#]+\.apk$'
+          [[ "$URL" =~ $re ]] || { echo "::error::Give the APK's address on its GitHub release, so its tag says who it is for."; exit 1; }
+          echo "tag=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+      - id: channel
+        if: inputs.apk_url != ''
+        uses: blaineam/ark/release@2928728f403962702b1f021f1ba82784c17119c5 # release-tags
+        with:
+          prefix: v,android-v,android-direct-v
+          ref: refs/tags/${{ steps.from.outputs.tag }}
+      - name: Testers' versions stay out of the public repository
+        if: inputs.apk_url != '' && steps.channel.outputs.production != 'true'
+        run: echo "::error::That is a tester version. Tag the same commit without -rc.N, then add that APK."; exit 1
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
