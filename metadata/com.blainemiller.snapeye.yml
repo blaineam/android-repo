@@ -4,8 +4,8 @@ License: AGPL-3.0-or-later
 WebSite: https://wemiller.com/tools/snapeye/
 SourceCode: https://github.com/blaineam/SnapEye
 Name: SnapEye
-Summary: Screenshots, recording and a live Studio (early build)
+Summary: Screenshots, recording and a live Studio
 Description: |-
-    SnapEye 1.0.0 is an early build, and later versions will change.
+    SnapEye takes screenshots, records the screen and has a live Studio.
 
-    It takes screenshots, records the screen and has a live Studio.
+    Capture is free. Recording and going live from Studio are optional paid features.
