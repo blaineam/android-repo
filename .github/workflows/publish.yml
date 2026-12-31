@@ -29,7 +29,7 @@ jobs:
           echo "tag=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
       - id: channel
         if: inputs.apk_url != ''
-        uses: blaineam/ark/release@3544e916508da947d5d74025fa80f7341bc4aabf # release-tags
+        uses: blaineam/ark/release@cb2c02467cbaa81522fa9689d54d8cbef1cb8a65 # release-tags
         with:
           prefix: v,android-v,android-direct-v
           ref: refs/tags/${{ steps.from.outputs.tag }}
