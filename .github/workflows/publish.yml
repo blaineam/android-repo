@@ -17,10 +17,15 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with: { python-version: "3.12" }
-      - run: pip install fdroidserver qrcode
+      # Pinned by hash, because this job later holds the catalogue's signing key. The build tools go first:
+      # the packages that come as source only are then built with those, not with a fresh download.
+      - name: Install fdroidserver and qrcode
+        run: |
+          pip install --require-hashes --only-binary :all: -r scripts/requirements-build.txt
+          pip install --require-hashes --no-build-isolation -r scripts/requirements.txt
       - name: Fetch existing repo assets
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
@@ -28,16 +33,22 @@ jobs:
           gh release view "$TAG" >/dev/null 2>&1 && gh release download "$TAG" --dir repo --pattern '*' || echo "first publish"
       - name: Fetch and verify new APK
         if: inputs.apk_url != ''
+        env:
+          APK_URL: ${{ inputs.apk_url }}
+          APK_SHA256: ${{ inputs.sha256 }}
+          PACKAGE: ${{ inputs.package }}
         run: |
-          curl -fsSL --proto '=https' -o new.apk "${{ inputs.apk_url }}"
-          echo "${{ inputs.sha256 }}  new.apk" | sha256sum -c -
-          scripts/check_signer.sh new.apk "${{ inputs.package }}"
-          mv new.apk "repo/${{ inputs.package }}_$(date +%s).apk"
+          [[ "$PACKAGE" =~ ^[A-Za-z0-9_.]+$ ]] || { echo "Not a package id"; exit 1; }
+          curl -fsSL --proto '=https' -o new.apk "$APK_URL"
+          echo "$APK_SHA256  new.apk" | sha256sum -c -
+          scripts/check_signer.sh new.apk "$PACKAGE"
+          mv new.apk "repo/${PACKAGE}_$(date +%s).apk"
       - name: Index and sign
         env:
           KS_B64: ${{ secrets.REPO_KEYSTORE_B64 }}
           KS_PASS: ${{ secrets.REPO_KEYSTORE_PASS }}
         run: |
+          scripts/check_repo.sh repo
           echo "$KS_B64" | base64 -d > keystore.p12
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           cat > config.yml <<CFG
@@ -62,5 +73,5 @@ jobs:
           gh release upload "$TAG" repo/*.apk repo/entry.* repo/index-*.json repo/index-v1.jar repo/index.jar --clobber
       - name: Pages artifact (review before hosting)
         run: python scripts/make_pages.py . "${PAGES_BASE:-https://example.invalid}" site
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: install-pages, path: site }

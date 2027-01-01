@@ -1,0 +1,6 @@
+fdroidserver
+qrcode
+# What building the source-only packages needs:
+babel
+setuptools
+wheel
